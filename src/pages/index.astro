@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import Icones from '../components/Icones.astro';
+import Topo from '../components/Topo.astro';
+import Hero from '../components/Hero.astro';
+import Faixa from '../components/Faixa.astro';
+import Produtos from '../components/Produtos.astro';
+import Salgados from '../components/Salgados.astro';
+import Pedido from '../components/Pedido.astro';
+import Sobre from '../components/Sobre.astro';
+import Revenda from '../components/Revenda.astro';
+import Clientes from '../components/Clientes.astro';
+import Local from '../components/Local.astro';
+import Rodape from '../components/Rodape.astro';
+import Flutuantes from '../components/Flutuantes.astro';
+import Parte from '../components/Parte.astro';
+---
+<Base>
+<Icones />
+<a class="pular" href="#produtos">Pular para os produtos</a>
+<div id="pagina">
+<Topo />
+<main>
+<Hero />
+<Faixa />
+<Produtos />
+<Salgados />
+<Pedido />
+<Sobre />
+<Revenda />
+<Clientes />
+<Local />
+</main>
+<Rodape />
+<Flutuantes />
+</div>
+<div id="painel" hidden></div>
+<div data-dados><Parte nome="dados" /></div>
+</Base>

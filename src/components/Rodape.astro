@@ -1,0 +1,12 @@
+---
+import Parte from './Parte.astro';
+---
+<footer>
+  <div class="miolo">
+    <div class="assina"><img src="/img/logo.webp" width="150" height="150" loading="lazy" alt="Logo da D’aoreon Foods, com um chef segurando uma bandeja de salgados"><p>Salgados, massas, tortas, pães e sobremesas congeladas em Mauá/SP.</p></div>
+    <div><h2>Contato</h2><p data-parte="telefone"><Parte nome="telefone" /></p><p data-parte="insta"><Parte nome="insta" /></p></div>
+    <div><h2>Onde e quando</h2><p data-parte="endereco"><Parte nome="endereco" /></p><p data-parte="horarios"><Parte nome="horarios" /></p></div>
+    <nav aria-label="Rodapé"><h2>No site</h2><a href="#produtos">Produtos</a><a href="#salgados">Salgados</a><a href="#pedido">Como pedir</a><a href="#sobre">A empresa</a><a href="#revenda">Seja revendedor</a><a href="#local">Onde fica</a><a href="#painel">Área da empresa</a></nav>
+  </div>
+  <p class="miolo fim">© <span id="ano">2026</span> D’aoreon Foods</p>
+</footer>

@@ -1,0 +1,14 @@
+---
+import Parte from './Parte.astro';
+import { zap } from '../lib/conteudo.js';
+---
+<section class="clientes" id="clientes">
+  <div class="miolo bloco">
+    <div data-parte="depoimentos"><Parte nome="depoimentos" /></div>
+    <div class="par">
+      <div class="surge"><h2>Já provou? Conta pra gente</h2><p>Os depoimentos desta página são só de cliente de verdade. Mande o seu e, se você autorizar, ele aparece aqui.</p>
+        <a class="botao claro" target="_blank" rel="noopener" href={zap('Olá, D’aoreon Foods! Já comprei com vocês e quero deixar meu depoimento.')}><span>Deixar meu depoimento</span></a></div>
+      <div class="surge social"><h2>Acompanhe a gente no Instagram</h2><p>Veja os produtos e as novidades da D’aoreon Foods por lá.</p><p class="arroba" data-parte="insta"><Parte nome="insta" /></p></div>
+    </div>
+  </div>
+</section>

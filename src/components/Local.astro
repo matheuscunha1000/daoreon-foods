@@ -1,0 +1,20 @@
+---
+import Parte from './Parte.astro';
+---
+<section class="miolo bloco" id="local">
+  <h2 class="surge">Loja e fábrica em Mauá/SP</h2>
+  <div class="local">
+    <div class="dados surge">
+      <dl>
+        <div><dt>Endereço</dt><dd data-parte="endereco"><Parte nome="endereco" /></dd></div>
+        <div><dt>Horário</dt><dd><span data-parte="horarios"><Parte nome="horarios" /></span><small data-status="longo"></small></dd></div>
+        <div><dt>WhatsApp</dt><dd data-parte="telefone"><Parte nome="telefone" /></dd></div>
+        <div><dt>Instagram</dt><dd data-parte="insta"><Parte nome="insta" /></dd></div>
+      </dl>
+      <p data-parte="area"><Parte nome="area" /></p>
+      <div data-parte="rota"><Parte nome="rota" /></div>
+    </div>
+    <div class="mapa surge" id="mapa"></div>
+  </div>
+  <div class="duvidas"><h2 class="surge">Dúvidas de quem vai pedir</h2><div data-parte="faq"><Parte nome="faq" /></div></div>
+</section>

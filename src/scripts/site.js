@@ -1,0 +1,184 @@
+import { limpar, partes, status, wa } from '../lib/modelo.js';
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const DEMO = $('meta[name=modo]')?.content === 'demo';
+const CHAVE = 'daoreon-previa-v1';
+let conteudo = limpar(JSON.parse($('#conteudo').textContent));
+const perto = new Set();
+let tentou = false;
+const calmo = matchMedia('(prefers-reduced-motion:reduce)');
+
+/* Troca o conteúdo da página sem recarregar (usado depois de salvar no painel) */
+function aplicar(novo) {
+  conteudo = novo;
+  const ps = partes(novo);
+  $$('[data-parte]').forEach(el => { el.innerHTML = ps[el.dataset.parte]; });
+  $$('a[href*="wa.me/"]').forEach(a => { a.href = a.href.replace(/wa\.me\/\d+/, 'wa.me/' + novo.empresa.whatsapp); });
+  $$('#pagina .surge').forEach(e => e.classList.add('veio'));
+  mostrarStatus(); mapa(); pintar();
+}
+const guardarPrevia = c => localStorage.setItem(CHAVE, JSON.stringify(c));
+
+/* Aberto ou fechado, pelo relógio de São Paulo */
+function mostrarStatus() {
+  const s = status(conteudo.horarios);
+  $$('[data-status]').forEach(e => { if (e.textContent !== s[e.dataset.status]) e.textContent = s[e.dataset.status]; });
+  document.body.classList.toggle('aberto', s.aberto);
+}
+
+/* Mapa */
+let mapaDe = '';
+function mapa() {
+  const { rua, cidade } = conteudo.empresa, q = `${rua}, ${cidade}`;
+  if (q === mapaDe) return; mapaDe = q;
+  const m = $('#mapa'); m.textContent = '';
+  if (DEMO) {
+    m.innerHTML = '<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12.500A7 7 0 0 0 5 9.500C5 15 12 22 12 22Z" fill="currentColor"/><circle cx="12" cy="9.500" r="2.600" fill="#cfda58"/></svg><b></b><p>O mapa do Google aparece aqui no site publicado. Nesta prévia, use o botão de rota.</p></div>';
+    $('b', m).textContent = q;
+  } else {
+    const f = document.createElement('iframe');
+    f.loading = 'lazy'; f.title = 'Mapa com o endereço da D’aoreon Foods'; f.referrerPolicy = 'no-referrer-when-downgrade';
+    f.src = `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
+    m.append(f);
+  }
+}
+
+/* Seleção de salgados: { id: quantidade }, 0 = quantidade a combinar. Fica guardada neste navegador. */
+const GUARDA = 'daoreon-salgados-v1', MAX = 99999;
+let escolha = {}; try { escolha = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch {}
+let filtro = '';
+const separados = () => conteudo.salgados.filter(p => p.visivel && Object.hasOwn(escolha, p.id)).map(p => ({ ...p, q: Math.min(Math.max(parseInt(escolha[p.id], 10) || 0, 0), MAX) }));
+const un = q => q ? `${q.toLocaleString('pt-BR')} ${q === 1 ? 'unidade' : 'unidades'}` : 'quantidade a combinar';
+const bt = (a, t, rot, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = a; b.textContent = t; b.className = cls; b.setAttribute('aria-label', rot); return b; };
+
+function pintar() {
+  const ls = separados(), mapaQ = new Map(ls.map(p => [p.id, p.q]));
+  $$('.salgados li').forEach(li => {
+    const p = conteudo.salgados.find(x => x.id === li.dataset.id), tem = mapaQ.has(p.id), cx = $('.conta', li), inp = $('input', cx);
+    li.hidden = !!filtro && li.dataset.r !== filtro;
+    li.classList.toggle('sim', tem);
+    if (tem && inp) { if (document.activeElement !== inp) inp.value = mapaQ.get(p.id) || ''; }
+    else if (tem) {
+      const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.placeholder = 'Qtd.'; i.id = 'q-' + p.id; i.value = mapaQ.get(p.id) || ''; i.setAttribute('aria-label', `Quantidade de ${p.nome}`);
+      cx.replaceChildren(bt('menos', '−', `Diminuir ${p.nome}`), i, bt('mais', '+', `Aumentar ${p.nome}`));
+    } else if (inp) cx.replaceChildren(bt('mais', 'Adicionar', `Adicionar ${p.nome}`, 'botao'));
+  });
+  $$('.filtros button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filtro));
+  const total = ls.reduce((t, p) => t + p.q, 0), cx = $('#lista'), h = document.createElement('p');
+  h.className = 'cab-lista'; cx.replaceChildren(h); cx.hidden = !conteudo.salgados.some(p => p.visivel);
+  if (ls.length) {
+    h.textContent = 'Seus salgados';
+    const ul = document.createElement('ul');
+    ls.forEach(p => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'); b.textContent = p.nome; s.append(b, un(p.q)); const x = bt('tira', 'Tirar', `Tirar ${p.nome} da lista`); x.dataset.id = p.id; li.append(s, x); ul.append(li); });
+    cx.append(ul);
+  } else h.textContent = 'Você ainda não separou nenhum salgado.';
+  const v = document.createElement('a'); v.href = '#salgados'; v.textContent = ls.length ? 'Mudar ou adicionar' : 'Escolher salgados'; cx.append(v);
+  $('#sacola p').textContent = ls.length ? `${ls.length} ${ls.length === 1 ? 'tipo' : 'tipos'} de salgado${total && ls.every(p => p.q) ? `, ${un(total)}` : ''}` : '';
+  previa(); if (tentou) valProduto(); boiar();
+}
+const mudar = (id, q) => { q === null ? delete escolha[id] : escolha[id] = Math.min(q, MAX); try { localStorage.setItem(GUARDA, JSON.stringify(escolha)); } catch {} pintar(); };
+$('.salgados').addEventListener('click', ev => {
+  const b = ev.target.closest('button'), li = ev.target.closest('li'); if (!b) return;
+  const id = li.dataset.id, q = escolha[id] || 0, passo = conteudo.passo, novo = !Object.hasOwn(escolha, id);
+  if (b.dataset.a === 'mais') mudar(id, q + passo); else mudar(id, q > passo ? q - passo : null);
+  if (novo || !Object.hasOwn(escolha, id)) $('[data-a=mais]', li).focus({ preventScroll: true });
+});
+$('.salgados').addEventListener('input', ev => { const i = ev.target; i.value = i.value.replace(/\D/g, ''); mudar(i.closest('li').dataset.id, +i.value || 0); });
+$('.filtros').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { filtro = b.dataset.f; pintar(); } });
+$('#lista').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { mudar(b.dataset.id, null); ($('#lista button') || $('#lista a')).focus({ preventScroll: true }); } });
+
+/* Formulário que vira mensagem */
+const form = $('#form'), val = i => $('#' + i).value.trim();
+const marcados = () => $$('[name=produto]:checked', form).map(i => i.value);
+const juntar = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
+function mensagem() {
+  const n = val('nome'), b = val('bairro'), d = val('detalhe'), p = marcados(), s = separados();
+  return `Olá, D’aoreon Foods! Vim pelo site${n ? ` e meu nome é ${n}` : ''}.${s.length ? `\nQuero encomendar estes salgados:\n${s.map(x => `• ${x.nome}: ${un(x.q)}`).join('\n')}` : ''}${p.length || !s.length ? `\n${s.length ? 'Também quero' : 'Quero pedir'}: ${p.length ? juntar(p) : '(escolha os produtos)'}.` : ''}${d ? `\nDetalhes: ${d}` : ''}${b ? `\nMeu bairro: ${b}` : ''}`;
+}
+function previa() { $('#previa').textContent = mensagem(); }
+const erro = (id, campo, t) => { $('#' + id).textContent = t; campo && (t ? campo.setAttribute('aria-invalid', 'true') : campo.removeAttribute('aria-invalid')); return !t; };
+const valProduto = () => erro('erro-produto', null, marcados().length || separados().length ? '' : 'Separe um salgado ou marque um produto pra gente saber o que você quer.');
+const valNome = () => erro('erro-nome', $('#nome'), val('nome').length > 1 ? '' : 'Escreva seu nome pra gente saber com quem está falando.');
+form.addEventListener('input', () => { previa(); if (tentou) { valProduto(); valNome(); } });
+form.addEventListener('submit', ev => {
+  ev.preventDefault(); tentou = true;
+  const a = valProduto(), b = valNome();
+  if (!a) return ($('[name=produto]', form) || $('#lista a')).focus();
+  if (!b) return $('#nome').focus();
+  abrirZap(mensagem(), $('#ok'));
+});
+function abrirZap(texto, ok) {
+  const l = document.createElement('a'); l.href = wa(conteudo, texto); l.target = '_blank'; l.rel = 'noopener';
+  ok.textContent = 'Mensagem pronta. Se o WhatsApp não abriu, ';
+  const de = l.cloneNode(); de.textContent = 'toque aqui'; ok.append(de, '.');
+  l.click();
+}
+
+/* Seja revendedor */
+const fr = $('#form-revenda');
+const msgRevenda = () => {
+  const n = val('r-nome'), g = val('r-negocio'), t = val('r-tipo'), c = val('r-cidade'), d = val('r-detalhe');
+  return `Olá, D’aoreon Foods! Vim pelo site e quero ser revendedor.\nNome: ${n || '(seu nome)'}${g ? `\nNegócio: ${g}` : ''}\nTipo: ${t || '(tipo de negócio)'}\nCidade e bairro: ${c || '(onde fica)'}${d ? `\nInteresse: ${d}` : ''}\nPode me passar as condições de revenda?`;
+};
+const previaR = () => { $('#r-previa').textContent = msgRevenda(); };
+const obrigatorios = [['r-nome', 'Escreva seu nome.'], ['r-tipo', 'Escolha o tipo de negócio.'], ['r-cidade', 'Diga a cidade e o bairro pra equipe ver a entrega.']];
+const validarR = () => obrigatorios.filter(([id, t]) => !erro('erro-' + id, $('#' + id), val(id).length > 1 ? '' : t));
+let tentouR = false;
+fr.addEventListener('input', () => { previaR(); if (tentouR) validarR(); });
+fr.addEventListener('submit', ev => {
+  ev.preventDefault(); tentouR = true;
+  const f = validarR(); if (f.length) return $('#' + f[0][0]).focus();
+  abrirZap(msgRevenda(), $('#r-ok'));
+});
+previaR();
+
+/* Vídeo da hero: só em tela grande, conexão boa e sem pedido de menos movimento */
+const v = $('#video'), pausa = $('#pausa'), rede = navigator.connection;
+let querPausa = false;
+if (innerWidth > 760 && !calmo.matches && !rede?.saveData && !/(^|-)2g|3g/.test(rede?.effectiveType || '')) {
+  v.muted = true; v.src = '/video/hero.mp4';
+  v.addEventListener('playing', () => { v.classList.add('no-ar'); pausa.hidden = false; }, { once: true });
+  new IntersectionObserver(([e]) => { e.isIntersecting && !querPausa ? v.play().catch(() => {}) : v.pause(); }).observe(v);
+  pausa.addEventListener('click', () => {
+    querPausa = !querPausa; querPausa ? v.pause() : v.play();
+    pausa.classList.toggle('parado', querPausa); pausa.setAttribute('aria-label', querPausa ? 'Tocar vídeo de fundo' : 'Pausar vídeo de fundo');
+  });
+  calmo.addEventListener('change', () => { if (calmo.matches) { querPausa = true; v.pause(); pausa.classList.add('parado'); } });
+}
+
+/* Entrada suave */
+function animar() {
+  if (calmo.matches || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('veio'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  $$('.surge').forEach(e => {
+    if (e.getBoundingClientRect().top < innerHeight) e.classList.add('veio');
+    const irmaos = [...e.parentElement.children].filter(x => x.classList.contains('surge'));
+    e.style.setProperty('--atraso', Math.min(irmaos.indexOf(e), 3) * 0.08 + 's');
+    io.observe(e);
+  });
+  document.documentElement.classList.add('anima');
+}
+
+/* Botão flutuante: some onde já existe um botão grande por perto */
+function boiar() {
+  const tem = separados().length > 0, noPedido = perto.has($('#pedido')) || perto.has($('#revenda'));
+  $('#sacola').hidden = !tem || noPedido; document.body.classList.toggle('com-sacola', tem);
+  $('#flutua').classList.toggle('some', tem || perto.size > 0);
+}
+{ const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? perto.add(e.target) : perto.delete(e.target)); boiar(); }); ['.hero', '#produtos', '#salgados', '#pedido', '#revenda', 'footer'].forEach(s => io.observe($(s))); }
+
+/* Painel: só carrega quando alguém abre #painel */
+let posicao = 0;
+async function rota() {
+  const abrir = location.hash === '#painel', p = $('#painel');
+  if (abrir === !p.hidden) return;
+  if (abrir) { posicao = scrollY; $('#pagina').hidden = true; p.hidden = false; (await import('./painel.js')).abrir(p, { DEMO, atual: () => conteudo, aplicar, guardarPrevia }); scrollTo(0, 0); }
+  else { p.hidden = true; $('#pagina').hidden = false; if (!location.hash) scrollTo(0, posicao); else $(location.hash)?.scrollIntoView(); }
+}
+addEventListener('hashchange', rota);
+$$('a[href="#painel"]').forEach(a => a.addEventListener('click', () => setTimeout(rota)));
+
+$('#ano').textContent = new Date().getFullYear();
+let salvo = null; if (DEMO) try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+if (salvo) aplicar(limpar(salvo, true)); else { mostrarStatus(); mapa(); pintar(); }
+animar(); setInterval(mostrarStatus, 20000); addEventListener('load', () => { previa(); previaR(); }); rota();

@@ -1,0 +1,7 @@
+---
+// Pedaço da página que o painel pode mudar. O servidor (worker) acha as marcas
+// <!--nome--> e troca o miolo pelo conteúdo salvo, então não tire as marcas.
+import { html } from '../lib/conteudo.js';
+const { nome } = Astro.props;
+---
+<Fragment set:html={`<!--${nome}-->${html[nome]}<!--/${nome}-->`} />

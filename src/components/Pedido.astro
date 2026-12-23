@@ -1,0 +1,28 @@
+---
+import Parte from './Parte.astro';
+---
+<section class="pedido" id="pedido">
+  <div class="miolo bloco duas">
+    <div>
+      <h2 class="surge">Do WhatsApp pro seu freezer em três passos</h2>
+      <ol class="passos">
+        <li class="surge"><h3>Escolha</h3><p>Toque no botão do produto ou separe seus salgados na lista e marque o resto no formulário.</p></li>
+        <li class="surge"><h3>Combine</h3><p>A equipe responde com preço, quantidade e como o pedido chega até você.</p></li>
+        <li class="surge"><h3>Guarde e prepare</h3><p>Vai direto pro freezer. Na hora da fome, é só preparar e servir.</p></li>
+      </ol>
+    </div>
+    <form id="form" class="surge" novalidate>
+      <h3>Monte sua mensagem</h3>
+      <div class="lista" id="lista"></div>
+      <fieldset aria-describedby="erro-produto"><legend>Quer mais alguma coisa?</legend><div class="opcoes" data-parte="opcoes"><Parte nome="opcoes" /></div><p class="erro" id="erro-produto" role="alert"></p></fieldset>
+      <div class="campos">
+        <label for="nome">Seu nome<input id="nome" name="nome" autocomplete="given-name" maxlength="60" enterkeyhint="next" aria-describedby="erro-nome"><span class="erro" id="erro-nome" role="alert"></span></label>
+        <label for="bairro">Seu bairro (opcional)<input id="bairro" name="bairro" autocomplete="address-level3" maxlength="60" enterkeyhint="next"></label>
+      </div>
+      <label for="detalhe">Data ou outro detalhe (opcional)<textarea id="detalhe" name="detalhe" rows="2" maxlength="300" placeholder="Ex.: é pra uma festa no sábado"></textarea></label>
+      <div class="previa"><span>Sua mensagem vai assim</span><p id="previa"></p></div>
+      <button class="botao grande" type="submit"><svg class="ico"><use href="#zap"/></svg><span>Enviar pelo WhatsApp</span></button>
+      <p class="ok" id="ok" role="status"></p>
+    </form>
+  </div>
+</section>
