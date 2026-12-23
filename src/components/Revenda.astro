@@ -16,15 +16,17 @@ import Parte from './Parte.astro';
       <h3>Conte sobre o seu negócio</h3>
       <div class="campos">
         <label for="r-nome">Seu nome<input id="r-nome" autocomplete="name" maxlength="60" enterkeyhint="next" aria-describedby="erro-r-nome"><span class="erro" id="erro-r-nome" role="alert"></span></label>
-        <label for="r-negocio">Nome do negócio (opcional)<input id="r-negocio" autocomplete="organization" maxlength="80" enterkeyhint="next"></label>
+        <label for="r-telefone">Seu WhatsApp (opcional)<input id="r-telefone" type="tel" autocomplete="tel-national" maxlength="20" enterkeyhint="next"></label>
       </div>
       <div class="campos">
+        <label for="r-negocio">Nome do negócio (opcional)<input id="r-negocio" autocomplete="organization" maxlength="80" enterkeyhint="next"></label>
         <label for="r-tipo">Tipo de negócio<select id="r-tipo" aria-describedby="erro-r-tipo"><option value="">Escolha</option><option>Padaria</option><option>Lanchonete</option><option>Mercado ou mercearia</option><option>Cantina ou escola</option><option>Buffet ou eventos</option><option>Vendo por conta própria</option><option>Ainda vou começar</option><option>Outro</option></select><span class="erro" id="erro-r-tipo" role="alert"></span></label>
-        <label for="r-cidade">Cidade e bairro<input id="r-cidade" maxlength="80" enterkeyhint="next" aria-describedby="erro-r-cidade"><span class="erro" id="erro-r-cidade" role="alert"></span></label>
       </div>
+      <label for="r-cidade">Cidade e bairro<input id="r-cidade" maxlength="80" enterkeyhint="next" aria-describedby="erro-r-cidade"><span class="erro" id="erro-r-cidade" role="alert"></span></label>
       <label for="r-detalhe">O que você quer revender e quanto por mês (opcional)<textarea id="r-detalhe" rows="2" maxlength="300" placeholder="Ex.: coxinha e esfiha, umas 500 unidades"></textarea></label>
       <div class="previa"><span>Sua mensagem vai assim</span><p id="r-previa"></p></div>
       <button class="botao grande" type="submit"><svg class="ico"><use href="#zap"/></svg><span>Quero ser revendedor</span></button>
+      <p class="aviso-dados">Ao enviar, estes dados ficam guardados com a D’aoreon Foods pra responder seu contato.</p>
       <p class="ok" id="r-ok" role="status"></p>
     </form>
   </div>

@@ -1,6 +1,7 @@
 // Servidor do site: entrega a página já com o conteúdo salvo e cuida do painel.
 // A senha fica só no segredo SENHA_PAINEL, nunca no código.
 import { montar, limpar, PADRAO } from '../src/lib/modelo.js';
+export { Gestao } from './gestao.js';
 
 const HORAS = 12, enc = new TextEncoder();
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
@@ -16,9 +17,19 @@ async function logado(req, env) {
 }
 const cookie = (url, v, idade) => `painel=${v}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${idade}${url.protocol === 'https:' ? '; Secure' : ''}`;
 
+// Repassa para o banco de pedidos (worker/gestao.js)
+async function gestao(req, env, url) {
+  if (!env.GESTAO) return json({ erro: 'O banco de pedidos não está configurado.' }, 503);
+  const corpo = req.method === 'GET' || req.method === 'DELETE' ? undefined : await req.text();
+  if (corpo?.length > 20000) return json({ erro: 'Grande demais.' }, 413);
+  return env.GESTAO.get(env.GESTAO.idFromName('loja')).fetch(url.href, { method: req.method, body: corpo, headers: { 'x-ip': req.headers.get('cf-connecting-ip') || '' } });
+}
+
 async function api(req, env, url) {
   const rota = `${req.method} ${url.pathname}`;
   if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) return json({ erro: 'Origem não permitida.' }, 403);
+
+  if (rota === 'POST /api/registro' || rota === 'POST /api/evento') return gestao(req, env, url);
 
   if (rota === 'POST /api/entrar') {
     if (!env.SENHA_PAINEL || env.SENHA_PAINEL.length < 8) return json({ erro: 'Falta configurar a senha do painel (veja o LEIA-ME).' }, 503);
@@ -35,6 +46,7 @@ async function api(req, env, url) {
   if (rota === 'POST /api/sair') return json({ ok: true }, 200, { 'set-cookie': cookie(url, 'x', 0) });
   if (!(await logado(req, env))) return json({ erro: 'Entre no painel.' }, 401);
 
+  if (/^\/api\/gestao(\/\d+)?$/.test(url.pathname)) return gestao(req, env, url);
   if (rota === 'GET /api/sessao') return json({ ok: true });
   if (rota === 'PUT /api/conteudo') {
     const t = await req.text(); if (t.length > 200000) return json({ erro: 'Conteúdo grande demais.' }, 413);
@@ -60,6 +72,7 @@ export default {
       const f = await env.CONTEUDO.get('foto:' + url.pathname.slice(7), 'arrayBuffer');
       return f ? new Response(f, { headers: { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=31536000, immutable' } }) : new Response('Foto não encontrada', { status: 404 });
     }
+    if (/^\/(dono|painel)\/?$/.test(url.pathname)) return Response.redirect(url.origin + '/#painel', 302);
     if (url.pathname !== '/') return env.ASSETS.fetch(req);
     const r = await env.ASSETS.fetch(new Request(url.origin + '/'));
     let c = PADRAO; try { c = await env.CONTEUDO.get('conteudo', 'json') || PADRAO; } catch {}

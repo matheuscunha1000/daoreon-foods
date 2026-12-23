@@ -87,13 +87,23 @@ $('.salgados').addEventListener('input', ev => { const i = ev.target; i.value = 
 $('.filtros').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { filtro = b.dataset.f; pintar(); } });
 $('#lista').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { mudar(b.dataset.id, null); ($('#lista button') || $('#lista a')).focus({ preventScroll: true }); } });
 
+/* Registro pra área do dono. Se falhar, o cliente nem percebe: o WhatsApp abre do mesmo jeito. */
+const mandar = (rota, corpo) => fetch('/api/' + rota, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) }).catch(() => {});
+const sorteia = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+const codigos = { pedido: sorteia(), revenda: sorteia() }, enviados = {};
+function registrar(tipo, dados) {
+  const j = JSON.stringify(dados); if (enviados[tipo] === j) return; // tocou duas vezes no mesmo pedido
+  if (enviados[tipo]) { codigos[tipo] = sorteia(); previa(); previaR(); }
+  enviados[tipo] = j; mandar('registro', { tipo, codigo: codigos[tipo], ...dados });
+}
+
 /* Formulário que vira mensagem */
 const form = $('#form'), val = i => $('#' + i).value.trim();
 const marcados = () => $$('[name=produto]:checked', form).map(i => i.value);
 const juntar = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
 function mensagem() {
   const n = val('nome'), b = val('bairro'), d = val('detalhe'), p = marcados(), s = separados();
-  return `Olá, D’aoreon Foods! Vim pelo site${n ? ` e meu nome é ${n}` : ''}.${s.length ? `\nQuero encomendar estes salgados:\n${s.map(x => `• ${x.nome}: ${un(x.q)}`).join('\n')}` : ''}${p.length || !s.length ? `\n${s.length ? 'Também quero' : 'Quero pedir'}: ${p.length ? juntar(p) : '(escolha os produtos)'}.` : ''}${d ? `\nDetalhes: ${d}` : ''}${b ? `\nMeu bairro: ${b}` : ''}`;
+  return `Olá, D’aoreon Foods! Vim pelo site${n ? ` e meu nome é ${n}` : ''}.${s.length ? `\nQuero encomendar estes salgados:\n${s.map(x => `• ${x.nome}: ${un(x.q)}`).join('\n')}` : ''}${p.length || !s.length ? `\n${s.length ? 'Também quero' : 'Quero pedir'}: ${p.length ? juntar(p) : '(escolha os produtos)'}.` : ''}${d ? `\nDetalhes: ${d}` : ''}${b ? `\nMeu bairro: ${b}` : ''}\nCódigo: ${codigos.pedido}`;
 }
 function previa() { $('#previa').textContent = mensagem(); }
 const erro = (id, campo, t) => { $('#' + id).textContent = t; campo && (t ? campo.setAttribute('aria-invalid', 'true') : campo.removeAttribute('aria-invalid')); return !t; };
@@ -105,6 +115,7 @@ form.addEventListener('submit', ev => {
   const a = valProduto(), b = valNome();
   if (!a) return ($('[name=produto]', form) || $('#lista a')).focus();
   if (!b) return $('#nome').focus();
+  registrar('pedido', { nome: val('nome'), telefone: val('telefone'), dados: { salgados: separados().map(p => ({ nome: p.nome, q: p.q })), outros: marcados(), bairro: val('bairro'), detalhe: val('detalhe') } });
   abrirZap(mensagem(), $('#ok'));
 });
 function abrirZap(texto, ok) {
@@ -118,7 +129,7 @@ function abrirZap(texto, ok) {
 const fr = $('#form-revenda');
 const msgRevenda = () => {
   const n = val('r-nome'), g = val('r-negocio'), t = val('r-tipo'), c = val('r-cidade'), d = val('r-detalhe');
-  return `Olá, D’aoreon Foods! Vim pelo site e quero ser revendedor.\nNome: ${n || '(seu nome)'}${g ? `\nNegócio: ${g}` : ''}\nTipo: ${t || '(tipo de negócio)'}\nCidade e bairro: ${c || '(onde fica)'}${d ? `\nInteresse: ${d}` : ''}\nPode me passar as condições de revenda?`;
+  return `Olá, D’aoreon Foods! Vim pelo site e quero ser revendedor.\nNome: ${n || '(seu nome)'}${g ? `\nNegócio: ${g}` : ''}\nTipo: ${t || '(tipo de negócio)'}\nCidade e bairro: ${c || '(onde fica)'}${d ? `\nInteresse: ${d}` : ''}\nPode me passar as condições de revenda?\nCódigo: ${codigos.revenda}`;
 };
 const previaR = () => { $('#r-previa').textContent = msgRevenda(); };
 const obrigatorios = [['r-nome', 'Escreva seu nome.'], ['r-tipo', 'Escolha o tipo de negócio.'], ['r-cidade', 'Diga a cidade e o bairro pra equipe ver a entrega.']];
@@ -128,6 +139,7 @@ fr.addEventListener('input', () => { previaR(); if (tentouR) validarR(); });
 fr.addEventListener('submit', ev => {
   ev.preventDefault(); tentouR = true;
   const f = validarR(); if (f.length) return $('#' + f[0][0]).focus();
+  registrar('revenda', { nome: val('r-nome'), telefone: val('r-telefone'), dados: { negocio: val('r-negocio'), ramo: val('r-tipo'), cidade: val('r-cidade'), detalhe: val('r-detalhe') } });
   abrirZap(msgRevenda(), $('#r-ok'));
 });
 previaR();
@@ -177,6 +189,11 @@ async function rota() {
 }
 addEventListener('hashchange', rota);
 $$('a[href="#painel"]').forEach(a => a.addEventListener('click', () => setTimeout(rota)));
+
+/* Contagem de visitas e de toques no WhatsApp, sem cookie e sem identificar ninguém. O dono não é contado. */
+const ehDono = () => { try { return !!localStorage.getItem('daoreon-dono'); } catch { return false; } };
+try { if (!ehDono() && location.hash !== '#painel' && !sessionStorage.getItem('daoreon-visita')) { sessionStorage.setItem('daoreon-visita', '1'); mandar('evento', { tipo: 'visita' }); } } catch {}
+$('#pagina').addEventListener('click', ev => { if (ev.target.closest('a[href*="wa.me/"]') && !ev.target.closest('.ok') && !ehDono()) mandar('evento', { tipo: 'zap' }); });
 
 $('#ano').textContent = new Date().getFullYear();
 let salvo = null; if (DEMO) try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch {}

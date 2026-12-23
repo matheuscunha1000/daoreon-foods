@@ -17,6 +17,14 @@ No `npm run testar`, o painel fica em http://localhost:8080/#painel e a senha é
 
 A pasta `dist` também abre em Netlify, Vercel ou qualquer hospedagem de arquivos, mas aí o painel não funciona. Nesse caso, troque o `ENDERECO` em `src/lib/modelo.js` pelo domínio real.
 
+## Área do dono
+Fica em `/dono` (ou `/#painel`) e usa a mesma senha do painel.
+- **Gestão**: resumo, pedidos e revendedores. Todo formulário enviado no site é guardado, com um código que também vai na mensagem do WhatsApp.
+- **Editar o site**: produtos, salgados, preços, textos e o resto.
+
+Os pedidos ficam em um banco SQLite da Cloudflare (Durable Object `Gestao`, em `worker/gestao.js`), criado sozinho na publicação. Não mude o nome da classe nem a `migrations` do `wrangler.jsonc`, porque é isso que liga o site aos dados já guardados.
+São dados de clientes: só passe a senha pra quem precisa e exclua o que não for mais usar.
+
 ## 1. O que falta preencher
 | O quê | Onde |
 |---|---|
@@ -42,6 +50,7 @@ A pasta `dist` também abre em Netlify, Vercel ou qualquer hospedagem de arquivo
 - [ ] O WhatsApp abre no 11 99590-6765, no botão do topo, em cada produto e no formulário
 - [ ] Ao separar dois salgados, a lista com as quantidades chega certa na mensagem
 - [ ] O formulário "Seja revendedor" abre a conversa com os dados do negócio
+- [ ] Um pedido de teste aparece em Gestão, Pedidos, com o mesmo código da mensagem
 - [ ] Horário certo em todos os dias, feriado incluído
 - [ ] Preços conferidos, ou deixados como consulta
 - [ ] Rota do mapa chega na Rua Lótus, 106
@@ -54,7 +63,8 @@ A pasta `dist` também abre em Netlify, Vercel ou qualquer hospedagem de arquivo
 - `src/components/`: um arquivo por seção (Topo, Hero, Produtos, Salgados, Pedido, Revenda...)
 - `src/components/Parte.astro`: marca os trechos que o painel pode mudar
 - `src/lib/modelo.js`: conteúdo padrão (produtos, salgados, textos, horários) e o HTML dos cards
-- `src/scripts/`: comportamento do site e do painel
+- `src/scripts/`: comportamento do site, do painel e da gestão
 - `src/styles/global.css`: visual, com as cores no topo
 - `worker/index.js`: servidor do painel
+- `worker/gestao.js`: banco de pedidos, revendedores e visitas
 - `public/`: fotos, vídeo e fontes

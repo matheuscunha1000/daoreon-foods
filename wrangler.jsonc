@@ -4,5 +4,8 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/", "/api/*", "/fotos/*"] },
   // O armazenamento do painel é criado sozinho na primeira publicação
-  "kv_namespaces": [{ "binding": "CONTEUDO" }]
+  "kv_namespaces": [{ "binding": "CONTEUDO" }],
+  // Banco dos pedidos, revendedores e visitas. Não mude o nome nem a tag: é o que liga aos dados já guardados
+  "durable_objects": { "bindings": [{ "name": "GESTAO", "class_name": "Gestao" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Gestao"] }]
 }

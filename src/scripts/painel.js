@@ -1,15 +1,17 @@
-// Painel da empresa. As telas abaixo editam uma cópia do conteúdo; nada muda no site até tocar em "Salvar no site".
+// Área do dono. A gestão (resumo, pedidos, revendedores) fica no gestao.js. As telas abaixo editam uma cópia do conteúdo; nada muda no site até tocar em "Salvar no site".
 import { limpar, esc, DIAS, RECHEIOS, telefone } from '../lib/modelo.js';
+import { criarGestao } from './gestao.js';
 
 let DEMO, atual, aplicar, guardarPrevia; // vêm do site.js quando o painel abre
-let raiz, c, aba = 'produtos', mudou = false, dentro = false;
+let raiz, c, gestao, grupo = 'gestao', aba = 'resumo', mudou = false, dentro = false;
+const GESTAO = { resumo: 'Resumo', pedidos: 'Pedidos', revendas: 'Revendedores' };
 const ABAS = { produtos: 'Produtos e preços', salgados: 'Salgados', oferta: 'Oferta', horarios: 'Horários', textos: 'Textos', depoimentos: 'Depoimentos', faq: 'Dúvidas', empresa: 'Contato' };
 const TEXTOS = { titulo: 'Título grande da abertura', subtitulo: 'Texto da abertura', selo: 'Selo de qualidade', produtosTitulo: 'Título dos produtos', produtosTexto: 'Texto dos produtos', sobreTitulo: 'Título sobre a empresa', sobreTexto: 'Texto sobre a empresa', revendaTitulo: 'Título do seja revendedor', revendaTexto: 'Texto do seja revendedor' };
 const $ = s => raiz.querySelector(s);
 
 export async function abrir(el, site) {
   raiz = el; ({ DEMO, atual, aplicar, guardarPrevia } = site);
-  if (!raiz.dataset.pronto) { raiz.dataset.pronto = 1; raiz.addEventListener('input', editar); raiz.addEventListener('change', trocarFoto); raiz.addEventListener('click', clicar); raiz.addEventListener('submit', enviar); addEventListener('beforeunload', e => { if (mudou) e.preventDefault(); }); }
+  if (!raiz.dataset.pronto) { raiz.dataset.pronto = 1; gestao = criarGestao(raiz, () => { dentro = false; entrada('Sua sessão venceu. Entre de novo.'); }); raiz.addEventListener('input', editar); raiz.addEventListener('change', trocarFoto); raiz.addEventListener('click', clicar); raiz.addEventListener('submit', enviar); addEventListener('beforeunload', e => { if (mudou) e.preventDefault(); }); }
   if (!dentro && !DEMO) dentro = await fetch('/api/sessao').then(r => r.ok).catch(() => false);
   if (!dentro) return entrada();
   if (!mudou) c = structuredClone(atual());
@@ -17,7 +19,7 @@ export async function abrir(el, site) {
 }
 
 function entrada(msg = '') {
-  raiz.innerHTML = `<div class="entrar"><img src="/img/logo-160.webp" width="96" height="96" alt=""><h1>Área da empresa</h1>
+  raiz.innerHTML = `<div class="entrar"><img src="/img/logo-160.webp" width="96" height="96" alt=""><h1>Área do dono</h1>
 <form id="login"><label for="senha-painel">Senha<input id="senha-painel" type="password" autocomplete="current-password" required></label><p class="erro" role="alert">${esc(msg)}</p><button class="botao grande">Entrar</button>${DEMO ? '<p>Nesta prévia, a senha é <b>demo</b>.</p>' : ''}</form><a href="#inicio">Voltar para o site</a></div>`;
   $('#senha-painel').focus();
 }
@@ -34,7 +36,8 @@ async function enviar(ev) {
     if (!r.ok) erro = (await r.json().catch(() => ({}))).erro || 'O servidor do painel não respondeu. Confira a publicação no LEIA-ME.';
   } catch { erro = 'Sem conexão. Confira a internet e tente de novo.'; }
   if (erro) return entrada(erro);
-  dentro = true; if (!mudou) c = structuredClone(atual()); desenhar();
+  dentro = true; try { localStorage.setItem('daoreon-dono', '1'); } catch {}
+  if (!mudou) c = structuredClone(atual()); desenhar();
 }
 
 const campo = (cam, rot, v, o = {}) => {
@@ -63,14 +66,15 @@ ${campo(`salgados.${i}.nome`, 'Nome', p.nome, { max: 60 })}${campo(`salgados.${i
 };
 
 function desenhar() {
-  raiz.innerHTML = `<div class="caixa"><div class="barra"><h1>Área da empresa</h1><div><a class="mini" href="#inicio" style="text-decoration:none">Ver o site</a><button type="button" class="mini" data-a="sair">Sair</button></div></div>
-${DEMO ? '<p class="aviso">Esta é uma prévia: o que você salvar aparece só neste navegador. No site publicado, vale pra todo mundo.</p>' : ''}
-<div class="abas" role="tablist" aria-label="O que editar">${Object.entries(ABAS).map(([k, r]) => `<button type="button" role="tab" id="aba-${k}" aria-selected="${k === aba}" aria-controls="tela" data-aba="${k}">${r}</button>`).join('')}</div>
+  raiz.innerHTML = `<div class="caixa"><div class="barra"><h1>Área do dono</h1><div><a class="mini" href="#inicio" style="text-decoration:none">Ver o site</a><button type="button" class="mini" data-a="sair">Sair</button></div></div>
+${DEMO ? '<p class="aviso">Esta é uma prévia: os pedidos são de exemplo e o que você salvar fica só neste navegador.</p>' : ''}
+<div class="grupos" role="group" aria-label="Parte da área do dono"><button type="button" data-grupo="gestao" aria-pressed="${grupo === 'gestao'}">Gestão</button><button type="button" data-grupo="site" aria-pressed="${grupo === 'site'}">Editar o site</button></div>
+<div class="abas" role="tablist" aria-label="${grupo === 'gestao' ? 'Gestão' : 'O que editar'}">${Object.entries(grupo === 'gestao' ? GESTAO : ABAS).map(([k, r]) => `<button type="button" role="tab" id="aba-${k}" aria-selected="${k === aba}" aria-controls="tela" data-aba="${k}">${r}${k === 'pedidos' || k === 'revendas' ? '<span class="selinho" hidden></span>' : ''}</button>`).join('')}</div>
 <div id="tela" role="tabpanel" aria-labelledby="aba-${aba}"></div></div>
-<div class="salvar"><div><p role="status"></p><button type="button" class="botao" data-a="salvar">Salvar no site</button></div></div>`;
+<div class="salvar" ${grupo === 'gestao' ? 'hidden' : ''}><div><p role="status"></p><button type="button" class="botao" data-a="salvar">Salvar no site</button></div></div>`;
   tela(); avisar();
 }
-const tela = () => { $('#tela').innerHTML = telas[aba](); };
+const tela = () => { if (grupo === 'gestao') return gestao.mostrar(aba); gestao.parar(); $('#tela').innerHTML = telas[aba](); };
 function avisar(t, ruim) { const p = $('.salvar p'); p.textContent = t || (mudou ? 'Tem mudança que ainda não foi salva.' : 'Tudo salvo.'); p.className = ruim ? 'ruim' : ''; $('.salvar .botao').disabled = !mudou; }
 const marcar = () => { mudou = true; avisar(); };
 
@@ -86,10 +90,11 @@ function editar(ev) {
 let confirma = null;
 function clicar(ev) {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.grupo) { if (b.dataset.grupo !== grupo) { grupo = b.dataset.grupo; aba = grupo === 'gestao' ? 'resumo' : 'produtos'; desenhar(); $(`[data-grupo=${grupo}]`).focus(); } return; }
   if (b.dataset.aba) { aba = b.dataset.aba; raiz.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#tela').setAttribute('aria-labelledby', b.id); tela(); b.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
   const { a, l } = b.dataset, i = +b.dataset.i;
   if (a === 'salvar') return salvar(b);
-  if (a === 'sair') { if (mudou && confirma !== b) { confirma = b; b.textContent = 'Sair sem salvar?'; return; } mudou = dentro = false; if (!DEMO) fetch('/api/sair', { method: 'POST' }).catch(() => {}); return entrada(); }
+  if (a === 'sair') { if (mudou && confirma !== b) { confirma = b; b.textContent = 'Sair sem salvar?'; return; } mudou = dentro = false; gestao.parar(); grupo = 'gestao'; aba = 'resumo'; if (!DEMO) fetch('/api/sair', { method: 'POST' }).catch(() => {}); return entrada(); }
   if (a === 'tira' && confirma !== b) { confirma = b; b.textContent = 'Toque de novo pra excluir'; setTimeout(() => { if (confirma === b) { confirma = null; if (b.isConnected) b.textContent = 'Excluir'; } }, 4000); return; }
   if (!l) return;
   if (a === 'tira') { c[l].splice(i, 1); confirma = null; }
@@ -128,7 +133,7 @@ async function salvar(b) {
     : vaga('depoimentos', ['nome', 'texto']) >= 0 ? ['depoimentos', 'Complete ou exclua o depoimento que ficou em branco.']
     : vaga('faq', ['p', 'r']) >= 0 ? ['faq', 'Complete ou exclua a pergunta que ficou em branco.']
     : c.oferta.ativa && !c.oferta.titulo.trim() ? ['oferta', 'Dê um título para a oferta ou desligue ela.'] : null;
-  if (erro) { aba = erro[0]; desenhar(); return avisar(erro[1], true); }
+  if (erro) { grupo = 'site'; aba = erro[0]; desenhar(); return avisar(erro[1], true); }
   const novo = limpar(c, DEMO); b.disabled = true; $('.salvar p').textContent = 'Salvando...';
   try {
     if (DEMO) guardarPrevia(novo);

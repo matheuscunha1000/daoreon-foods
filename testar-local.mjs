@@ -4,10 +4,13 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import worker from './worker/index.js';
+import { DatabaseSync } from 'node:sqlite';
+import worker, { Gestao } from './worker/index.js';
 const pasta = fileURLToPath(new URL('./dist', import.meta.url)), porta = +process.env.PORT || 8080, kv = new Map();
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.mp4': 'video/mp4', '.woff': 'font/woff', '.txt': 'text/plain' };
+const banco = new DatabaseSync(':memory:'), gestao = new Gestao({ storage: { sql: { exec: (q, ...v) => { const l = banco.prepare(q).all(...v); return { toArray: () => l }; } } } });
 const env = {
+  GESTAO: { idFromName: n => n, get: () => ({ fetch: (u, o) => gestao.fetch(new Request(u, o)) }) },
   SENHA_PAINEL: process.env.SENHA_PAINEL || 'teste-local',
   CONTEUDO: { get: async (k, t) => { const v = kv.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { kv.set(k, v); } },
   ASSETS: { async fetch(r) {

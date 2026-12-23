@@ -130,7 +130,7 @@ textarea{resize:vertical}::placeholder{color:#6d7669}
 .erro{color:var(--erro);font-size:.9375rem;font-weight:500}.erro:empty,.ok:empty{display:none}fieldset .erro{margin-top:8px}
 .previa span{font-size:.875rem;color:var(--suave)}
 .previa p{position:relative;margin-top:8px;background:var(--lima-clara);border-radius:14px 14px 3px 14px;padding:14px 16px;font-size:1rem;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
-.ok{font-weight:500}
+.ok{font-weight:500}.aviso-dados{font-size:.875rem;line-height:1.4;color:var(--suave)}
 
 /* sobre */
 .duas.sobre{align-items:center}
