@@ -37,6 +37,7 @@ async function enviar(ev) {
     if (r.ok) eu = j.conta; else erro = j.erro || 'O servidor do painel não respondeu. Confira a publicação no LEIA-ME.';
   } catch { erro = 'Sem conexão. Confira a internet e tente de novo.'; }
   if (erro) return entrada(erro, login);
+  if (eu.papel !== 'admin' && grupo === 'site') { grupo = 'gestao'; aba = 'resumo'; }
   dentro = true; try { localStorage.setItem('daoreon-dono', '1'); } catch {}
   if (!mudou) c = structuredClone(atual()); desenhar();
 }
@@ -81,7 +82,7 @@ ${DEMO ? '<p class="aviso">Esta é uma prévia: os pedidos são de exemplo e o q
 <div class="salvar" ${grupo === 'site' ? '' : 'hidden'}><div><p role="status"></p><button type="button" class="botao" data-a="salvar">Salvar no site</button></div></div>`;
   tela(); avisar();
 }
-const tela = () => { if (grupo === 'gestao') return gestao.mostrar(aba); gestao.parar(); if (grupo === 'contas') return contas.mostrar(eu); $('#tela').innerHTML = telas[aba](); };
+const tela = () => { if (grupo === 'gestao') return gestao.mostrar(aba, eu.papel); gestao.parar(); if (grupo === 'contas') return contas.mostrar(eu); $('#tela').innerHTML = telas[aba](); };
 function avisar(t, ruim) { const p = $('.salvar p'); p.textContent = t || (mudou ? 'Tem mudança que ainda não foi salva.' : 'Tudo salvo.'); p.className = ruim ? 'ruim' : ''; $('.salvar .botao').disabled = !mudou; }
 const marcar = () => { mudou = true; avisar(); };
 

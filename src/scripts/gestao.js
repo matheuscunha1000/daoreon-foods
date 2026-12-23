@@ -15,6 +15,7 @@ const fone = t => { const n = t.replace(/\D/g, ''); return /^\d{10,11}$/.test(n)
 export const codigoNovo = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
 
 export function criarGestao(raiz, perdeuSessao) {
+  let admin = false;
   let d = null, aba = 'resumo', dias = 7, filtro = '', busca = '', aberto = 0, anotando = false, confirma = null, falhou = false, relogio;
   const $ = s => raiz.querySelector(s), tela = () => $('#tela');
 
@@ -64,7 +65,7 @@ ${rs.length ? rs.map(r => ficha(r, s)).join('') : `<p class="item">${todos.lengt
 <dl>${li('Também quer', (x.outros || []).join(', '))}${li('Negócio', x.negocio)}${li('Tipo', x.ramo)}${li('Cidade e bairro', x.cidade)}${li('Bairro', x.bairro)}${li(r.origem === 'dono' ? 'Pedido' : 'Detalhes', x.detalhe)}${li('WhatsApp', r.telefone)}${x.estimado ? li('Total que o site mostrou', real(x.estimado)) : ''}${r.por ? li('Última mudança por', r.por) : ''}</dl>
 ${f ? `<a class="mini" target="_blank" rel="noopener" href="https://wa.me/${f}?text=${encodeURIComponent(`Olá, ${r.nome}! Aqui é da D’aoreon Foods, sobre o seu contato ${r.codigo}.`)}">Chamar no WhatsApp</a>` : `<p class="nota">Procure por <b>${r.codigo}</b> no WhatsApp: esse código vai no fim da mensagem do cliente.</p>`}
 <form class="editar" novalidate><div class="lado"><label for="s-${r.id}">Situação<select id="s-${r.id}" name="status">${Object.entries(s).map(([k, t]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${r.tipo === 'pedido' ? `<label for="v-${r.id}">Valor do pedido<input id="v-${r.id}" name="valor" inputmode="decimal" placeholder="R$ 0,00" value="${r.valor || x.estimado ? real(r.valor || x.estimado) : ''}"></label>` : ''}</div>
-<label for="n-${r.id}">Anotação só sua<textarea id="n-${r.id}" name="nota" rows="2" maxlength="600">${esc(r.nota)}</textarea></label><p class="retorno" role="status"></p><div class="cab"><button class="botao">Salvar</button><button type="button" class="mini tira" data-apagar="${r.id}">Excluir</button></div></form></div></details>`;
+<label for="n-${r.id}">Anotação da equipe<textarea id="n-${r.id}" name="nota" rows="2" maxlength="600">${esc(r.nota)}</textarea></label><p class="retorno" role="status"></p><div class="cab"><button class="botao">Salvar</button>${admin ? `<button type="button" class="mini tira" data-apagar="${r.id}">Excluir</button>` : ''}</div></form></div></details>`;
   }
 
   function desenhar() {
@@ -112,5 +113,5 @@ ${f ? `<a class="mini" target="_blank" rel="noopener" href="https://wa.me/${f}?t
     }
   });
 
-  return { async mostrar(a) { if (a !== aba) { filtro = ''; busca = ''; aberto = 0; anotando = false; } aba = a; desenhar(); comecar(); if (await buscar() && !ocupado()) desenhar(); }, parar };
+  return { async mostrar(a, papel) { admin = papel === 'admin'; if (a !== aba) { filtro = ''; busca = ''; aberto = 0; anotando = false; } aba = a; desenhar(); comecar(); if (await buscar() && !ocupado()) desenhar(); }, parar };
 }

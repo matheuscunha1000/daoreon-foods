@@ -61,6 +61,7 @@ async function api(req, env, url) {
   const conta = await logado(req, env);
   if (!conta) return json({ erro: 'Entre no painel.' }, 401);
 
+  if (req.method === 'DELETE' && conta.papel !== 'admin') return json({ erro: 'Só administrador pode excluir.' }, 403);
   if (/^\/api\/gestao(\/\d+)?$/.test(url.pathname)) return gestao(req, env, url, conta);
   if (rota === 'POST /api/minha-senha') return gestao(req, env, url, conta);
   if (rota === 'GET /api/sessao') return json({ ok: true, conta: { nome: conta.nome, login: conta.login, papel: conta.papel, id: conta.id } });
