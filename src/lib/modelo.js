@@ -61,8 +61,6 @@ export const PADRAO = {
 };
 
 export const RECHEIOS = { frango: 'Frango', carne: 'Carne', queijo: 'Queijo', embutidos: 'Calabresa, salsicha e presunto' };
-// Recorte que aparece ao lado do nome de cada tipo
-const RECORTES = { fritos: 'coxinha2', esfihas: 'esfiha', assados: 'enroladinho', paes: 'pao-de-batata' };
 export const reais = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
 export const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -154,9 +152,9 @@ ${p.id === 'salgados' && sal.length ? '<a class="botao" href="#salgados">Escolhe
     oferta: of ? `<aside class="oferta" aria-label="Oferta"><div><strong>${esc(c.oferta.titulo)}</strong><p>${esc(c.oferta.texto)}${c.oferta.ate ? ` Vale até ${c.oferta.ate.split('-').reverse().slice(0, 2).join('/')}.` : ''}</p></div><a class="botao" target="_blank" rel="noopener" href="${esc(wa(c, `Olá, D’aoreon Foods! Vi no site a oferta "${c.oferta.titulo}" e quero aproveitar.`))}">${zap}<span>Quero a oferta</span></a></aside>` : '',
     produtos: vis.length ? cartao(vis[0], 0) + `<div class="grade" style="--cols:${cols}"${n % 2 ? ' data-impar' : ''}>${vis.slice(1).map((p, i) => cartao(p, i + 1)).join('')}</div>` : '',
     filtros: `<button type="button" data-f="" aria-pressed="true">Todos</button>` + Object.entries(RECHEIOS).filter(([k]) => sal.some(p => p.recheio === k)).map(([k, r]) => `<button type="button" data-f="${k}" aria-pressed="false">${r}</button>`).join(''),
-    salgados: c.tipos.map((t, n) => {
+    salgados: c.tipos.map(t => {
       const it = sal.filter(p => p.tipo === t.id), pr = it.flatMap(p => p.pacotes).filter(k => k.preco).map(k => k.preco); if (!it.length) return '';
-      return `<section class="tipo" aria-labelledby="tipo-${esc(t.id)}"><header><div><h3 id="tipo-${esc(t.id)}">${esc(t.nome)}</h3><p>${it.length} ${it.length === 1 ? 'opção' : 'opções'}${pr.length ? `, pacotes a partir de ${reais(Math.min(...pr))}` : ''}</p></div><img class="gira" src="img/recorte/${RECORTES[t.id] || ['pao-de-queijo2', 'kibe', 'coxinha'][n % 3]}.webp" width="300" height="300" alt="" loading="lazy"></header>${it.map(p => `<article data-id="${esc(p.id)}" data-r="${p.recheio}"><img src="${esc(p.foto)}" width="640" height="640" alt="${esc(p.alt)}" loading="lazy" decoding="async"><div><h4>${esc(p.nome)}</h4><p>${esc(p.descricao)}</p>${p.pacotes.length
+      return `<section class="tipo" aria-labelledby="tipo-${esc(t.id)}"><header><div><h3 id="tipo-${esc(t.id)}">${esc(t.nome)}</h3><p>${it.length} ${it.length === 1 ? 'opção' : 'opções'}${pr.length ? `, pacotes a partir de ${reais(Math.min(...pr))}` : ''}</p></div></header>${it.map(p => `<article data-id="${esc(p.id)}" data-r="${p.recheio}"><img src="${esc(p.foto)}" width="640" height="640" alt="${esc(p.alt)}" loading="lazy" decoding="async"><div><h4>${esc(p.nome)}</h4><p>${esc(p.descricao)}</p>${p.pacotes.length
         ? `<ul>${p.pacotes.map(k => `<li><span>Pacote com ${k.un}</span><b>${k.preco ? reais(k.preco) : 'consultar'}</b><div class="conta" data-k="${esc(p.id)}|${k.un}"><button type="button" class="botao" data-a="mais" aria-label="Adicionar pacote com ${k.un} de ${esc(p.nome)}">Adicionar</button></div></li>`).join('')}</ul>`
         : `<div class="conta" data-k="${esc(p.id)}"><button type="button" class="botao" data-a="mais" aria-label="Adicionar ${esc(p.nome)}">Adicionar</button></div>`}</div></article>`).join('')}</section>`;
     }).join(''),

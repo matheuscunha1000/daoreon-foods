@@ -1,7 +1,5 @@
 import { limpar, partes, status, wa, reais } from '../lib/modelo.js';
 
-import { movimento } from './movimento.js';
-
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DEMO = $('meta[name=modo]')?.content === 'demo';
 const CHAVE = 'daoreon-previa-v1';
@@ -212,4 +210,16 @@ $('#pagina').addEventListener('click', ev => { if (ev.target.closest('a[href*="w
 $('#ano').textContent = new Date().getFullYear();
 let salvo = null; if (DEMO) try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
 if (salvo) aplicar(limpar(salvo, true)); else { mostrarStatus(); mapa(); pintar(); }
-animar(); movimento(calmo); setInterval(mostrarStatus, 20000); addEventListener('load', () => { previa(); previaR(); }); rota();
+/* Onda de pão de queijo: só baixa quando a pessoa está chegando perto dela */
+function ligarOnda() {
+  const cena = $('.onda'), tela = $('canvas', cena); if (calmo.matches || !('IntersectionObserver' in window) || !window.WebGLRenderingContext) return;
+  cena.classList.add('viva'); // já reserva a altura da cena, pra página não pular depois
+  const io = new IntersectionObserver(async ([e]) => {
+    if (!e.isIntersecting) return; io.disconnect();
+    const avanco = () => { const r = cena.getBoundingClientRect(); return Math.min(Math.max(-r.top / (r.height - innerHeight), 0), 1); };
+    try { const { onda } = await import('./onda.js'); const o = await onda(cena, tela, avanco, p => cena.classList.toggle('virou', p > .5)); if (!o) throw 0; cena.onda = o; } catch { cena.classList.remove('viva', 'virou'); }
+  }, { rootMargin: '1200px 0px' });
+  io.observe(cena);
+}
+
+animar(); ligarOnda(); setInterval(mostrarStatus, 20000); addEventListener('load', () => { previa(); previaR(); }); rota();

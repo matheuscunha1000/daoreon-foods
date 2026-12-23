@@ -1,5 +1,0 @@
----
-// Salgados que atravessam a passagem de uma seção pra outra. lado: esq ou dir; t: tamanho em px no computador; gira: graus no caminho todo; rola: atravessa a tela.
-const { itens } = Astro.props;
----
-<div class="passagem" aria-hidden="true">{itens.map(i => <img class={`voo ${i.lado}`} src={`/img/recorte/${i.n}.webp`} width="300" height="300" alt="" loading="lazy" data-gira={i.gira} data-sobe={i.sobe} data-rola={i.rola} style={`--t:${i.t}px`} />)}</div>
