@@ -1,4 +1,6 @@
-import { limpar, partes, status, wa } from '../lib/modelo.js';
+import { limpar, partes, status, wa, reais } from '../lib/modelo.js';
+
+import { movimento } from './movimento.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DEMO = $('meta[name=modo]')?.content === 'demo';
@@ -43,48 +45,60 @@ function mapa() {
   }
 }
 
-/* Seleção de salgados: { id: quantidade }, 0 = quantidade a combinar. Fica guardada neste navegador. */
+/* Seleção de salgados. A chave é "coxinha" (unidades, 0 = a combinar) ou "coxinha|50" (pacotes com 50). Fica guardada neste navegador. */
 const GUARDA = 'daoreon-salgados-v1', MAX = 99999;
 let escolha = {}; try { escolha = JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch {}
 let filtro = '';
-const separados = () => conteudo.salgados.filter(p => p.visivel && Object.hasOwn(escolha, p.id)).map(p => ({ ...p, q: Math.min(Math.max(parseInt(escolha[p.id], 10) || 0, 0), MAX) }));
+const ehPacote = k => k.includes('|'), caixaS = $('#salgados');
+const separados = () => conteudo.salgados.filter(p => p.visivel).flatMap(p => (p.pacotes.length ? p.pacotes.map(k => ({ k: `${p.id}|${k.un}`, un: k.un, preco: k.preco })) : [{ k: p.id, un: 0, preco: 0 }])
+  .filter(x => Object.hasOwn(escolha, x.k)).map(x => ({ ...x, nome: p.nome, q: Math.min(Math.max(parseInt(escolha[x.k], 10) || 0, 0), MAX) }))).filter(x => !x.un || x.q);
 const un = q => q ? `${q.toLocaleString('pt-BR')} ${q === 1 ? 'unidade' : 'unidades'}` : 'quantidade a combinar';
+const quanto = x => x.un ? `${x.q} ${x.q === 1 ? 'pacote' : 'pacotes'} com ${x.un}${x.preco ? `, ${reais(x.q * x.preco)}` : ''}` : un(x.q);
+const totais = ls => ({ v: ls.reduce((t, x) => t + x.q * x.preco, 0), tudo: ls.every(x => x.preco) });
 const bt = (a, t, rot, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = a; b.textContent = t; b.className = cls; b.setAttribute('aria-label', rot); return b; };
 
 function pintar() {
-  const ls = separados(), mapaQ = new Map(ls.map(p => [p.id, p.q]));
-  $$('.salgados li').forEach(li => {
-    const p = conteudo.salgados.find(x => x.id === li.dataset.id), tem = mapaQ.has(p.id), cx = $('.conta', li), inp = $('input', cx);
-    li.hidden = !!filtro && li.dataset.r !== filtro;
-    li.classList.toggle('sim', tem);
-    if (tem && inp) { if (document.activeElement !== inp) inp.value = mapaQ.get(p.id) || ''; }
+  const ls = separados(), mapaQ = new Map(ls.map(x => [x.k, x.q]));
+  $$('.conta', caixaS).forEach(cx => {
+    const k = cx.dataset.k, tem = mapaQ.has(k), inp = $('input', cx), [id, u] = k.split('|'), nome = (u ? `pacote com ${u} de ` : '') + conteudo.salgados.find(x => x.id === id).nome;
+    if (tem && inp) { if (document.activeElement !== inp) inp.value = mapaQ.get(k) || ''; }
     else if (tem) {
-      const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.placeholder = 'Qtd.'; i.id = 'q-' + p.id; i.value = mapaQ.get(p.id) || ''; i.setAttribute('aria-label', `Quantidade de ${p.nome}`);
-      cx.replaceChildren(bt('menos', '−', `Diminuir ${p.nome}`), i, bt('mais', '+', `Aumentar ${p.nome}`));
-    } else if (inp) cx.replaceChildren(bt('mais', 'Adicionar', `Adicionar ${p.nome}`, 'botao'));
+      const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.maxLength = 5; i.placeholder = 'Qtd.'; i.id = 'q-' + k.replace('|', '-'); i.value = mapaQ.get(k) || ''; i.setAttribute('aria-label', `Quantidade de ${nome}`);
+      cx.replaceChildren(bt('menos', '−', `Diminuir ${nome}`), i, bt('mais', '+', `Aumentar ${nome}`));
+    } else if (inp && document.activeElement !== inp) cx.replaceChildren(bt('mais', 'Adicionar', `Adicionar ${nome}`, 'botao'));
+  });
+  $$('.tipo', caixaS).forEach(t => {
+    const arts = $$('article', t); let n = 0;
+    arts.forEach(a => { a.hidden = !!filtro && a.dataset.r !== filtro; n += !a.hidden; a.classList.toggle('sim', $$('.conta', a).some(c => mapaQ.has(c.dataset.k))); });
+    const vis = arts.filter(a => !a.hidden); arts.forEach(a => a.classList.toggle('sobra', n % 2 === 1 && a === vis.at(-1)));
+    t.hidden = !n; [4, 3, 2].forEach(c => t.style.setProperty('--n' + c, n % c ? c - n % c : c)); t.classList.toggle('larga', n % 4 === 0);
   });
   $$('.filtros button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filtro));
-  const total = ls.reduce((t, p) => t + p.q, 0), cx = $('#lista'), h = document.createElement('p');
+  const cx = $('#lista'), h = document.createElement('p'), { v, tudo } = totais(ls);
   h.className = 'cab-lista'; cx.replaceChildren(h); cx.hidden = !conteudo.salgados.some(p => p.visivel);
   if (ls.length) {
     h.textContent = 'Seus salgados';
     const ul = document.createElement('ul');
-    ls.forEach(p => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'); b.textContent = p.nome; s.append(b, un(p.q)); const x = bt('tira', 'Tirar', `Tirar ${p.nome} da lista`); x.dataset.id = p.id; li.append(s, x); ul.append(li); });
+    ls.forEach(p => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('b'); b.textContent = p.nome; s.append(b, quanto(p)); const x = bt('tira', 'Tirar', `Tirar ${p.nome} da lista`); x.dataset.id = p.k; li.append(s, x); ul.append(li); });
     cx.append(ul);
+    if (v) { const t = document.createElement('p'); t.className = 'soma'; const b = document.createElement('b'); b.textContent = reais(v); t.append(tudo ? 'Total dos salgados' : 'Total do que tem preço', b); cx.append(t); }
   } else h.textContent = 'Você ainda não separou nenhum salgado.';
-  const v = document.createElement('a'); v.href = '#salgados'; v.textContent = ls.length ? 'Mudar ou adicionar' : 'Escolher salgados'; cx.append(v);
-  $('#sacola p').textContent = ls.length ? `${ls.length} ${ls.length === 1 ? 'tipo' : 'tipos'} de salgado${total && ls.every(p => p.q) ? `, ${un(total)}` : ''}` : '';
+  const a = document.createElement('a'); a.href = '#salgados'; a.textContent = ls.length ? 'Mudar ou adicionar' : 'Escolher salgados'; cx.append(a);
+  const tp = new Set(ls.map(x => x.nome)).size;
+  $('#sacola p').textContent = ls.length ? `${tp} ${tp === 1 ? 'tipo' : 'tipos'} de salgado${v ? `, ${tudo ? '' : 'a partir de '}${reais(v)}` : ''}` : '';
   previa(); if (tentou) valProduto(); boiar();
 }
-const mudar = (id, q) => { q === null ? delete escolha[id] : escolha[id] = Math.min(q, MAX); try { localStorage.setItem(GUARDA, JSON.stringify(escolha)); } catch {} pintar(); };
-$('.salgados').addEventListener('click', ev => {
-  const b = ev.target.closest('button'), li = ev.target.closest('li'); if (!b) return;
-  const id = li.dataset.id, q = escolha[id] || 0, passo = conteudo.passo, novo = !Object.hasOwn(escolha, id);
-  if (b.dataset.a === 'mais') mudar(id, q + passo); else mudar(id, q > passo ? q - passo : null);
-  if (novo || !Object.hasOwn(escolha, id)) $('[data-a=mais]', li).focus({ preventScroll: true });
+const mudar = (k, q) => { q === null ? delete escolha[k] : escolha[k] = Math.min(q, MAX); try { localStorage.setItem(GUARDA, JSON.stringify(escolha)); } catch {} pintar(); };
+caixaS.addEventListener('click', ev => {
+  const b = ev.target.closest('button'), cx = ev.target.closest('.conta');
+  if (b?.dataset.f !== undefined) { filtro = b.dataset.f; return pintar(); }
+  if (!b || !cx) return;
+  const k = cx.dataset.k, q = +escolha[k] || 0, passo = ehPacote(k) ? 1 : conteudo.passo, tinha = Object.hasOwn(escolha, k);
+  mudar(k, b.dataset.a === 'mais' ? q + passo : q > passo ? q - passo : null);
+  if (!tinha || !Object.hasOwn(escolha, k)) $('[data-a=mais]', cx)?.focus({ preventScroll: true });
 });
-$('.salgados').addEventListener('input', ev => { const i = ev.target; i.value = i.value.replace(/\D/g, ''); mudar(i.closest('li').dataset.id, +i.value || 0); });
-$('.filtros').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { filtro = b.dataset.f; pintar(); } });
+caixaS.addEventListener('input', ev => { const i = ev.target, cx = i.closest('.conta'); if (cx) { i.value = i.value.replace(/\D/g, ''); mudar(cx.dataset.k, +i.value || 0); } });
+caixaS.addEventListener('focusout', ev => { if (ev.target.matches('.conta input')) { const k = ev.target.closest('.conta').dataset.k; if (ehPacote(k) && !+escolha[k]) { delete escolha[k]; setTimeout(pintar); } } });
 $('#lista').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { mudar(b.dataset.id, null); ($('#lista button') || $('#lista a')).focus({ preventScroll: true }); } });
 
 /* Registro pra área do dono. Se falhar, o cliente nem percebe: o WhatsApp abre do mesmo jeito. */
@@ -102,8 +116,8 @@ const form = $('#form'), val = i => $('#' + i).value.trim();
 const marcados = () => $$('[name=produto]:checked', form).map(i => i.value);
 const juntar = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
 function mensagem() {
-  const n = val('nome'), b = val('bairro'), d = val('detalhe'), p = marcados(), s = separados();
-  return `Olá, D’aoreon Foods! Vim pelo site${n ? ` e meu nome é ${n}` : ''}.${s.length ? `\nQuero encomendar estes salgados:\n${s.map(x => `• ${x.nome}: ${un(x.q)}`).join('\n')}` : ''}${p.length || !s.length ? `\n${s.length ? 'Também quero' : 'Quero pedir'}: ${p.length ? juntar(p) : '(escolha os produtos)'}.` : ''}${d ? `\nDetalhes: ${d}` : ''}${b ? `\nMeu bairro: ${b}` : ''}\nCódigo: ${codigos.pedido}`;
+  const n = val('nome'), b = val('bairro'), d = val('detalhe'), p = marcados(), s = separados(), t = totais(s);
+  return `Olá, D’aoreon Foods! Vim pelo site${n ? ` e meu nome é ${n}` : ''}.${s.length ? `\nQuero encomendar estes salgados:\n${s.map(x => `• ${x.nome}: ${quanto(x)}`).join('\n')}${t.v ? `\n${t.tudo ? 'Total dos salgados' : 'Total do que tem preço no site'}: ${reais(t.v)}` : ''}` : ''}${p.length || !s.length ? `\n${s.length ? 'Também quero' : 'Quero pedir'}: ${p.length ? juntar(p) : '(escolha os produtos)'}.` : ''}${d ? `\nDetalhes: ${d}` : ''}${b ? `\nMeu bairro: ${b}` : ''}\nCódigo: ${codigos.pedido}`;
 }
 function previa() { $('#previa').textContent = mensagem(); }
 const erro = (id, campo, t) => { $('#' + id).textContent = t; campo && (t ? campo.setAttribute('aria-invalid', 'true') : campo.removeAttribute('aria-invalid')); return !t; };
@@ -115,7 +129,7 @@ form.addEventListener('submit', ev => {
   const a = valProduto(), b = valNome();
   if (!a) return ($('[name=produto]', form) || $('#lista a')).focus();
   if (!b) return $('#nome').focus();
-  registrar('pedido', { nome: val('nome'), telefone: val('telefone'), dados: { salgados: separados().map(p => ({ nome: p.nome, q: p.q })), outros: marcados(), bairro: val('bairro'), detalhe: val('detalhe') } });
+  registrar('pedido', { nome: val('nome'), telefone: val('telefone'), dados: { salgados: separados().map(p => ({ nome: p.nome, q: p.un ? p.q * p.un : p.q, pct: p.un ? p.q : 0, un: p.un })), estimado: totais(separados()).v, outros: marcados(), bairro: val('bairro'), detalhe: val('detalhe') } });
   abrirZap(mensagem(), $('#ok'));
 });
 function abrirZap(texto, ok) {
@@ -198,4 +212,4 @@ $('#pagina').addEventListener('click', ev => { if (ev.target.closest('a[href*="w
 $('#ano').textContent = new Date().getFullYear();
 let salvo = null; if (DEMO) try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
 if (salvo) aplicar(limpar(salvo, true)); else { mostrarStatus(); mapa(); pintar(); }
-animar(); setInterval(mostrarStatus, 20000); addEventListener('load', () => { previa(); previaR(); }); rota();
+animar(); movimento(calmo); setInterval(mostrarStatus, 20000); addEventListener('load', () => { previa(); previaR(); }); rota();

@@ -1,0 +1,31 @@
+---
+// Cena que acompanha a rolagem: os salgados voam pra dentro da caixinha.
+// x e y são o lugar final, em % do palco; de = de onde vem, em % da tela; g = giro; t = largura em % do palco.
+const itens = [
+  { n: 'kibe', x: 30, y: 44, g: -24, t: 34, z: 1, de: [-80, -12] },
+  { n: 'coxinha', x: 21, y: 54, g: -8, t: 24, z: 4, de: [80, -6] },
+  { n: 'esfiha', x: 63, y: 53, g: 6, t: 26, z: 5, de: [-85, -14] },
+  { n: 'coxinha2', x: 40, y: 51, g: -10, t: 24, z: 5, de: [85, -10] },
+  { n: 'pao-de-batata2', x: 68, y: 43, g: 10, t: 29, z: 1, de: [-90, -14] },
+  { n: 'pao-de-queijo2', x: 82, y: 54, g: 20, t: 20, z: 3, de: [80, -4] },
+  { n: 'enroladinho', x: 49, y: 36, g: 34, t: 25, z: 2, de: [-85, -16] },
+  { n: 'pao-de-batata', x: 73, y: 61, g: 64, t: 20, z: 6, de: [80, -8] },
+  { n: 'pao-de-queijo', x: 54, y: 60, g: -12, t: 20, z: 7, de: [-85, -10] }
+];
+---
+<section class="enche" id="caixa" aria-label="Da fábrica pra sua caixa">
+  <div class="cena">
+    <div class="falas-caixa">
+      <p>Coxinha, kibe, esfiha.</p>
+      <p>Pão de queijo e pão de batata.</p>
+      <h2>Tudo numa caixa só, do seu jeito.</h2>
+    </div>
+    <div class="palco" aria-hidden="true">
+      <svg class="fundo-caixa" viewBox="0 0 600 420"><path d="M70 210 20 120l150-22 40 92z" fill="#bcc84a"/><path d="M530 210l50-90-150-22-40 92z" fill="#bcc84a"/><path d="M92 205 140 80h320l48 125z" fill="#e3ea9a"/><path d="M70 205h460v80H70z" fill="#1f251f"/></svg>
+      {itens.map(i => <img class="cai" src={`/img/recorte/${i.n}.webp`} width="460" height="460" alt="" loading="lazy" data-de={i.de.join()} style={`left:${i.x}%;top:${i.y}%;width:${i.t}%;z-index:${i.z};--g:${i.g}deg`} />)}
+      <svg class="frente-caixa" viewBox="0 0 600 420"><path d="M58 250h484l-16 158H74z" fill="#323931"/><path d="M58 250h484l-3 28H61z" fill="#424b40"/></svg>
+      <img class="selo-caixa" src="/img/logo.webp" width="150" height="150" alt="" loading="lazy">
+    </div>
+    <a class="botao grande" href="#salgados">Montar minha caixa</a>
+  </div>
+</section>

@@ -1,15 +1,14 @@
 // Gestão do negócio: resumo, pedidos e interessados em revenda.
-import { esc } from '../lib/modelo.js';
+import { esc, reais as real } from '../lib/modelo.js';
 
 const SIT = {
   pedido: { novo: 'Novo', andamento: 'Em andamento', concluido: 'Concluído', cancelado: 'Cancelado' },
   revenda: { novo: 'Novo', andamento: 'Em conversa', concluido: 'Virou revendedor', cancelado: 'Não fechou' }
 };
 const PERIODOS = { 1: 'Hoje', 7: '7 dias', 30: '30 dias', 90: '90 dias' };
-const real = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const num = n => n.toLocaleString('pt-BR');
 const quando = t => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
-const emCentavos = t => { const s = t.replace(/[^\d,.]/g, ''); return Math.round(parseFloat(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) * 100) || 0; };
+export const emCentavos = t => { const s = t.replace(/[^\d,.]/g, ''); return Math.round(parseFloat(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s) * 100) || 0; };
 const somaDias = (dia, n) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const curto = d => d.slice(8) + '/' + d.slice(5, 7);
 const fone = t => { const n = t.replace(/\D/g, ''); return /^\d{10,11}$/.test(n) ? '55' + n : /^55\d{10,11}$/.test(n) ? n : ''; };
@@ -61,10 +60,10 @@ ${rs.length ? rs.map(r => ficha(r, s)).join('') : `<p class="item">${todos.lengt
   function ficha(r, s) {
     const x = r.dados, f = fone(r.telefone), li = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
     return `<details class="item ficha" data-id="${r.id}" ${r.id === aberto ? 'open' : ''}><summary><span><b>${esc(r.nome)}</b><small>${r.codigo}, ${quando(r.criado)}</small><span>${esc(r.tipo === 'pedido' ? resumoItens(r) : [x.ramo, x.negocio, x.cidade].filter(Boolean).join(', '))}</span></span><em class="s-${r.status}">${s[r.status]}</em></summary>
-<div class="dentro">${x.salgados?.length ? `<ul>${x.salgados.map(i => `<li><span>${esc(i.nome)}</span><b>${i.q ? num(i.q) + ' un.' : 'a combinar'}</b></li>`).join('')}</ul>` : ''}
-<dl>${li('Também quer', (x.outros || []).join(', '))}${li('Negócio', x.negocio)}${li('Tipo', x.ramo)}${li('Cidade e bairro', x.cidade)}${li('Bairro', x.bairro)}${li(r.origem === 'dono' ? 'Pedido' : 'Detalhes', x.detalhe)}${li('WhatsApp', r.telefone)}</dl>
+<div class="dentro">${x.salgados?.length ? `<ul>${x.salgados.map(i => `<li><span>${esc(i.nome)}</span><b>${i.pct ? `${num(i.pct)} ${i.pct === 1 ? 'pacote' : 'pacotes'} com ${num(i.un)}` : i.q ? num(i.q) + ' un.' : 'a combinar'}</b></li>`).join('')}</ul>` : ''}
+<dl>${li('Também quer', (x.outros || []).join(', '))}${li('Negócio', x.negocio)}${li('Tipo', x.ramo)}${li('Cidade e bairro', x.cidade)}${li('Bairro', x.bairro)}${li(r.origem === 'dono' ? 'Pedido' : 'Detalhes', x.detalhe)}${li('WhatsApp', r.telefone)}${x.estimado ? li('Total que o site mostrou', real(x.estimado)) : ''}${r.por ? li('Última mudança por', r.por) : ''}</dl>
 ${f ? `<a class="mini" target="_blank" rel="noopener" href="https://wa.me/${f}?text=${encodeURIComponent(`Olá, ${r.nome}! Aqui é da D’aoreon Foods, sobre o seu contato ${r.codigo}.`)}">Chamar no WhatsApp</a>` : `<p class="nota">Procure por <b>${r.codigo}</b> no WhatsApp: esse código vai no fim da mensagem do cliente.</p>`}
-<form class="editar" novalidate><div class="lado"><label for="s-${r.id}">Situação<select id="s-${r.id}" name="status">${Object.entries(s).map(([k, t]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${r.tipo === 'pedido' ? `<label for="v-${r.id}">Valor do pedido<input id="v-${r.id}" name="valor" inputmode="decimal" placeholder="R$ 0,00" value="${r.valor ? real(r.valor).replace(/\u00a0/g, ' ') : ''}"></label>` : ''}</div>
+<form class="editar" novalidate><div class="lado"><label for="s-${r.id}">Situação<select id="s-${r.id}" name="status">${Object.entries(s).map(([k, t]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${r.tipo === 'pedido' ? `<label for="v-${r.id}">Valor do pedido<input id="v-${r.id}" name="valor" inputmode="decimal" placeholder="R$ 0,00" value="${r.valor || x.estimado ? real(r.valor || x.estimado) : ''}"></label>` : ''}</div>
 <label for="n-${r.id}">Anotação só sua<textarea id="n-${r.id}" name="nota" rows="2" maxlength="600">${esc(r.nota)}</textarea></label><p class="retorno" role="status"></p><div class="cab"><button class="botao">Salvar</button><button type="button" class="mini tira" data-apagar="${r.id}">Excluir</button></div></form></div></details>`;
   }
 
@@ -107,7 +106,7 @@ ${f ? `<a class="mini" target="_blank" rel="noopener" href="https://wa.me/${f}?t
       const nome = $('#a-nome').value.trim(), e = f.querySelector('.erro'); if (nome.length < 2) { e.textContent = 'Escreva o nome do cliente.'; return $('#a-nome').focus(); }
       b.disabled = true;
       try { await chamar('POST', '', { codigo: codigoNovo(), nome, telefone: $('#a-fone').value, valor: emCentavos($('#a-valor').value), dados: { detalhe: $('#a-itens').value } }); anotando = false; filtro = ''; await buscar(); desenhar(); } catch (er) { e.textContent = er.message; b.disabled = false; }
-    } else if (f.matches('.editar')) {
+    } else if (f.matches('.editar:not([data-conta])')) {
       const id = +f.closest('.ficha').dataset.id; b.disabled = true; aberto = id;
       try { await chamar('PUT', '/' + id, { status: f.elements.status.value, valor: f.elements.valor ? emCentavos(f.elements.valor.value) : 0, nota: f.elements.nota.value }); if (filtro && filtro !== f.elements.status.value) filtro = ''; await buscar(); desenhar(); const r = $(`.ficha[data-id="${id}"] .retorno`); if (r) r.textContent = 'Salvo.'; } catch (e) { b.disabled = false; f.querySelector('.retorno').textContent = e.message; }
     }

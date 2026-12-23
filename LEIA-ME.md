@@ -7,7 +7,7 @@ Precisa do Node 22.23.4 ou mais novo. Na pasta do projeto:
     npm run dev       # só o site, atualiza enquanto você edita
     npm run testar    # monta e abre o site completo, com painel, em http://localhost:8080
 
-No `npm run testar`, o painel fica em http://localhost:8080/#painel e a senha é `teste-local`. No `npm run dev` o painel não entra, porque o servidor não está rodando.
+No `npm run testar`, o painel fica em http://localhost:8080/#painel, com o login `dono` e a senha `teste-local`. No `npm run dev` o painel não entra, porque o servidor não está rodando.
 
 ## Publicar (Cloudflare)
 1. Crie uma conta na Cloudflare e rode `npx wrangler login`.
@@ -18,7 +18,11 @@ No `npm run testar`, o painel fica em http://localhost:8080/#painel e a senha é
 A pasta `dist` também abre em Netlify, Vercel ou qualquer hospedagem de arquivos, mas aí o painel não funciona. Nesse caso, troque o `ENDERECO` em `src/lib/modelo.js` pelo domínio real.
 
 ## Área do dono
-Fica em `/dono` (ou `/#painel`) e usa a mesma senha do painel.
+Fica em `/dono` (ou `/#painel`) e pede login e senha.
+
+O login `dono` usa a senha `SENHA_PAINEL`, da Cloudflare, e sempre funciona. Em Contas você cadastra o resto da equipe: administrador mexe em tudo, atendente só vê e atualiza pedidos e revendedores. As senhas ficam embaralhadas (PBKDF2), então ninguém consegue ler; se alguém esquecer, coloque uma nova. Trocar a senha ou desativar a conta derruba quem estiver logado nela. Se mudar a `SENHA_PAINEL`, todo mundo precisa entrar de novo.
+
+Tipos, pacotes e preços ficam em Editar o site, Pacotes e preços. Salgado sem pacote continua sendo pedido por unidade, e pacote sem preço aparece como "consultar". O total do site é uma estimativa pro cliente: confira antes de fechar.
 - **Gestão**: resumo, pedidos e revendedores. Todo formulário enviado no site é guardado, com um código que também vai na mensagem do WhatsApp.
 - **Editar o site**: produtos, salgados, preços, textos e o resto.
 
